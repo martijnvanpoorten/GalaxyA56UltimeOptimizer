@@ -216,7 +216,7 @@ class MainActivity : Activity() {
         base("Profielen & routines", "Kies een werkwijze en pas de instellingen zelf toe")
         card {
             action("Maximale accuduur", "Open batterijbesparing en scherminstellingen", "battery") {
-                AlertDialog.Builder(this).setTitle("Maximale accuduur")
+                AlertDialog.Builder(this@MainActivity).setTitle("Maximale accuduur")
                     .setMessage("Aanbevolen: schakel Energiebesparing in, verlaag helderheid, kies 60 Hz indien beschikbaar, verkort schermtime-out en beperk onnodige achtergrondactiviteit.")
                     .setPositiveButton("Batterij-instellingen") { _, _ -> openBatterySettings() }
                     .setNegativeButton("Sluiten", null).show()
@@ -225,7 +225,9 @@ class MainActivity : Activity() {
                 openDeviceCare()
             }
             action("Vlotte bediening", "Open scherm- en apparaatonderhoud", "speed") { openDisplaySettings() }
-            action("Nacht / rust", "Open Niet storen en batterij-instellingen", "night") { openAction(Settings.ACTION_ZEN_MODE_SETTINGS) }
+            action("Nacht / rust", "Open Android-instellingen voor Niet storen", "night") {
+            openAction(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS, Settings.ACTION_SETTINGS)
+}
         }
         info("Profielen wijzigen niet automatisch meerdere afgeschermde systeeminstellingen. Je krijgt per profiel een veilige route naar de juiste instellingen.")
     }
@@ -255,8 +257,10 @@ class MainActivity : Activity() {
             }.setNegativeButton("Annuleren", null).show()
     }
 
-    private fun openBatterySettings() = openAction(Settings.ACTION_BATTERY_SAVER_SETTINGS, Settings.ACTION_POWER_USAGE_SUMMARY)
-    private fun openAppBatterySettings() = openAction(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS, Settings.ACTION_POWER_USAGE_SUMMARY)
+private fun openBatterySettings() =
+    openAction(Settings.ACTION_BATTERY_SAVER_SETTINGS, Settings.ACTION_SETTINGS)
+    private fun openAppBatterySettings() =
+    openAction(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS, Settings.ACTION_SETTINGS)
     private fun openBatteryOptimization() = openAction(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS, Settings.ACTION_BATTERY_SAVER_SETTINGS)
     private fun openBackgroundSettings() = openAction(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS, Settings.ACTION_APPLICATION_SETTINGS)
     private fun openDisplaySettings() = openAction(Settings.ACTION_DISPLAY_SETTINGS)
@@ -307,15 +311,38 @@ class MainActivity : Activity() {
         content.addView(box, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(9) })
     }
 
-    private fun LinearLayout.action(title: String, desc: String, icon: String, click: () -> Unit) {
-        val item = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(0, dp(10), 0, dp(10))
-            isClickable = true; isFocusable = true; setOnClickListener { click() }
-        }
-        item.addView(TextView(this@MainActivity).apply { text = "›  $title"; textSize = 15f; setTextColor(white); typeface = android.graphics.Typeface.DEFAULT_BOLD })
-        item.addView(TextView(this@MainActivity).apply { text = desc; textSize = 12f; setTextColor(muted); setPadding(dp(20), dp(3), 0, 0) })
-        addView(item)
+    
+private fun LinearLayout.action(
+    title: String,
+    desc: String,
+    icon: String,
+    click: () -> Unit
+) {
+    val item = LinearLayout(this@MainActivity).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(0, dp(10), 0, dp(10))
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { click() }
     }
+
+    item.addView(TextView(this@MainActivity).apply {
+        text = "›  $title"
+        textSize = 15f
+        setTextColor(white)
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
+    })
+
+    item.addView(TextView(this@MainActivity).apply {
+        text = desc
+        textSize = 12f
+        setTextColor(muted)
+        setPadding(dp(20), dp(3), 0, 0)
+    })
+
+    addView(item)
+}
+
 
     private fun actionStandalone(title: String, desc: String, click: () -> Unit) {
         card { action(title, desc, "open", click) }
@@ -337,10 +364,13 @@ class MainActivity : Activity() {
     }
 
     private fun LinearLayout.row(block: LinearLayout.() -> Unit) {
-        val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        addView(r); r.block()
+    val r = LinearLayout(this@MainActivity).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
     }
-
+    addView(r)
+    r.block()
+}
     private fun LinearLayout.spacer() { addView(Space(this@MainActivity), LinearLayout.LayoutParams(0, 1, 1f)) }
     private fun space(h: Int) = Space(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(h)) }
     private fun dp(v: Int) = (v * resources.displayMetrics.density).roundToInt()
